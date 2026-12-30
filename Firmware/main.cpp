@@ -1,10 +1,10 @@
 // Orion S4 bring-up firmware (STM32F401RET6)
 //
-// Pin map taken from the schematic:
+// Pin map (matches board review point 3):
 //   USB CDC       PA11 (DM) / PA12 (DP)   -> "Serial" (virtual COM port)
 //   USART6        PC6 TX / PC7 RX         -> "Serial6" (header U5 TX/RX)
-//   I2C1          PB8 SCL / PB9 SDA       -> "Wire"    (header U5 SCL/SDA)
-//   ADC           PA1..PA4                -> header U4 (ADC1_IN1..4)
+//   I2C1          PB6 SCL / PB7 SDA       -> "Wire"    (header U5 SCL/SDA)
+//   ADC           PC0..PC3                -> header U4 (ADC1_IN10..IN13)
 //   Digital IO    headers U2, U3, U6
 //   SWD           PA13 / PA14, NRST
 //
@@ -15,7 +15,8 @@
 #include <Arduino.h>
 #include <Wire.h>
 
-static const uint8_t ADC_PINS[4] = {PA1, PA2, PA3, PA4};
+static const uint8_t ADC_PINS[4] = {PC0, PC1, PC2, PC3};
+static const char* const ADC_NAMES[4] = {"PC0", "PC1", "PC2", "PC3"};
 static const uint8_t HEARTBEAT_PIN = PB0;
 
 HardwareSerial Serial6(PC7, PC6);  // RX, TX
@@ -54,8 +55,8 @@ extern "C" void SystemClock_Config(void) {
 static void printHelp() {
   Serial.println(F("Orion S4 ready. Commands:"));
   Serial.println(F("  h  help"));
-  Serial.println(F("  a  read ADC (PA1..PA4)"));
-  Serial.println(F("  s  I2C scan (PB8 SCL / PB9 SDA)"));
+  Serial.println(F("  a  read ADC (PC0..PC3)"));
+  Serial.println(F("  s  I2C scan (PB6 SCL / PB7 SDA)"));
   Serial.println(F("  t  toggle PB0"));
   Serial.println(F("  u  send 'hello' on USART6 (PC6 TX)"));
 }
@@ -64,7 +65,7 @@ static void readAdc() {
   analogReadResolution(12);
   for (int i = 0; i < 4; i++) {
     uint32_t raw = analogRead(ADC_PINS[i]);
-    Serial.printf("ADC%d (PA%d): %lu  (%.3f V)\r\n", i + 1, i + 1,
+    Serial.printf("ADC%d (%s): %lu  (%.3f V)\r\n", i + 1, ADC_NAMES[i],
                   (unsigned long)raw, raw * 3.3f / 4095.0f);
   }
 }
@@ -87,8 +88,8 @@ void setup() {
   Serial.begin(115200);     // USB CDC; baud is ignored
   Serial6.begin(115200);
 
-  Wire.setSDA(PB9);
-  Wire.setSCL(PB8);
+  Wire.setSDA(PB7);
+  Wire.setSCL(PB6);
   Wire.begin();
 
   uint32_t t0 = millis();
